@@ -30,35 +30,29 @@ document.body.appendChild(VRButton.createButton(renderer));
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 
-//test object
-const geometry = new THREE.BoxGeometry(1, 1, 1);
-const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-const cube = new THREE.Mesh(geometry, material);
-scene.add(cube);
-
-
-
-
 //add controllers
 const textureLoader = new THREE.TextureLoader();
-const customTexture = textureLoader.load('public/textures/nextControllerBoth_color1k.png');
+const customTexture = textureLoader.load(
+	"public/textures/nextControllerBoth_color1k.png",
+);
 // glTF models expect flipY to be false
 customTexture.flipY = false;
 customTexture.colorSpace = THREE.SRGBColorSpace;
-
-
 
 const controllerModelFactory = new XRControllerModelFactory();
 
 for (let index = 0; index < 2; index += 1) {
 	const controller = renderer.xr.getController(index);
 	controller.addEventListener("connected", (event) => {
-		controller.userData.inputSource = (event as THREE.Event & { data: XRInputSource }).data;
+		controller.userData.inputSource = (
+			event as THREE.Event & { data: XRInputSource }
+		).data;
 	});
 	scene.add(controller);
 
 	const controllerGrip = renderer.xr.getControllerGrip(index);
-	let controllerModel = controllerModelFactory.createControllerModel(controllerGrip);
+	let controllerModel =
+		controllerModelFactory.createControllerModel(controllerGrip);
 	/*
 	// Apply the custom texture to the controller model's material
 	if (controllerModel && controllerModel.children.length > 0) {
@@ -74,61 +68,66 @@ for (let index = 0; index < 2; index += 1) {
 		}
 	);}*/
 
-	controllerGrip.add(
-controllerModel
-	);
+	controllerGrip.add(controllerModel);
 	scene.add(controllerGrip);
 }
 
-
-
-var buttonList: { buttonInteraction: THREE.Mesh; button: THREE.Mesh; buttonBase: THREE.Mesh; pressed: boolean }[] = [];
+var buttonList: Map<string, {
+	buttonInteraction: THREE.Mesh;
+	button: THREE.Mesh;
+	buttonBase: THREE.Mesh;
+	pressed: boolean;
+	controller: THREE.Object3D | null;
+}> = new Map();
 function newButton(position: THREE.Vector3) {
+	const buttonGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.1, 32);
+	const buttonMaterial = new THREE.MeshBasicMaterial({ color: 0x03045c });
+	const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
+	button.position.set(position.x, position.y, position.z);
+	scene.add(button);
 
-
-const buttonGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.1, 32);
-const buttonMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
-const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
-button.position.set(position.x, position.y, position.z);
-scene.add(button);
-
-const buttonInteractionGeometry = buttonGeometry.clone();
-const buttonInteractionMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff, transparent: true, opacity: 0.1 });
-const buttonInteraction = new THREE.Mesh(buttonInteractionGeometry, buttonInteractionMaterial);
-buttonInteraction.position.set(position.x, position.y, position.z);
-scene.add(buttonInteraction);
-
-
-
-const buttonBaseGeometry = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 32);
-const buttonBaseMaterial = new THREE.MeshBasicMaterial({ color: 0x808080 });
-const buttonBase = new THREE.Mesh(buttonBaseGeometry, buttonBaseMaterial);
-buttonBase.position.set(position.x, position.y - 0.1, position.z);
-scene.add(buttonBase);
-
-
-buttonList.push({buttonInteraction, button, buttonBase, pressed: false});
-//add text to button
-const loader = new FontLoader();
-loader.load('public/fonts/Roboto_Regular.typeface.json', function (font) {
-	const textGeometry = new TextGeometry('Press', {
-		font: font,
-		size: 10.1,
-		depth: 0.2,
+	const buttonInteractionGeometry = buttonGeometry.clone();
+	const buttonInteractionMaterial = new THREE.MeshBasicMaterial({
+		color: 0x0000ff,
+		transparent: true,
+		opacity: 0.0,
 	});
-	const textMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-	const textMesh = new THREE.Mesh(textGeometry, textMaterial);
-	textMesh.position.set(position.x - 0.15, position.y - 0.05, position.z + 0.05);
-	scene.add(textMesh);
-});
+	const buttonInteraction = new THREE.Mesh(
+		buttonInteractionGeometry,
+		buttonInteractionMaterial,
+	);
+	buttonInteraction.position.set(position.x, position.y, position.z);
+	scene.add(buttonInteraction);
 
+	const buttonBaseGeometry = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 32);
+	const buttonBaseMaterial = new THREE.MeshBasicMaterial({ color: 0x363636 });
+	const buttonBase = new THREE.Mesh(buttonBaseGeometry, buttonBaseMaterial);
+	buttonBase.position.set(position.x, position.y - 0.1, position.z);
+	scene.add(buttonBase);
 
-return button;
+	buttonList.set(button.uuid,  {buttonInteraction, button, buttonBase, pressed: false, controller: null});
+	//add text to button
+	const loader = new FontLoader();
+	loader.setPath("fonts/");
+	loader.load("public/fonts/Roboto_Regular.typeface.json", function (font) {
+		const textGeometry = new TextGeometry("Press", {
+			font: font,
+			size: 10.1,
+			depth: 0.2,
+		});
+		const textMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+		const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+		textMesh.position.set(
+			position.x - 0.15,
+			position.y - 0.05,
+			position.z + 0.05,
+		);
+		scene.add(textMesh);
+	});
 
+	return button;
 }
 newButton(new THREE.Vector3(0.5, 1, 0));
-
-
 
 //set up animation loop
 
@@ -145,7 +144,7 @@ function update() {
 				prompt("Enter skybox name (default = test):", "test") || "test";
 			loadSkybox(skyboxName);
 		} else {
-			loadSkybox("test");
+			loadSkybox("simplebox");
 		}
 	}
 
@@ -158,7 +157,8 @@ function update() {
 				controller.getWorldPosition(controllerPosition);
 
 				//check if controller is touching any buttons
-				for (const buttonMeshes of buttonList) {
+				for (const [uuid, buttonMeshes] of buttonList) {
+
 					const buttonPosition = new THREE.Vector3();
 
 					const button = buttonMeshes.buttonInteraction;
@@ -167,30 +167,35 @@ function update() {
 					button.getWorldPosition(buttonPosition);
 					const distance = controllerPosition.distanceTo(buttonPosition);
 
-					if (distance < 0.3) {
-						//is touching button
+					//is touching button?
+					const pressed = distance < 0.3
 
-						const inputSource = controller.userData.inputSource as XRInputSource | undefined;
-						const trigger = inputSource?.gamepad?.buttons[0];
-						if (trigger?.pressed != buttonMeshes.pressed) {
-						if (trigger?.pressed === true) {
+					if (pressed === true) {
+						if (buttonMeshes.pressed == false) {
 							//move cosmetic button down
 							cosmeticButton.position.set(buttonPosition.x, buttonPosition.y - 0.05, buttonPosition.z);
-						buttonMeshes.pressed = true
-						} else {
+							buttonMeshes.pressed = true
+							buttonMeshes.controller = renderer.xr.getController(index);
+							if (skyboxLoading === false){
+							nextSkybox()
+
+							}
+						}
+					} else {
+						if (buttonMeshes.pressed == true && buttonMeshes.controller === renderer.xr.getController(index)) {
 							//move cosmetic button up
 							cosmeticButton.position.set(buttonPosition.x, buttonPosition.y, buttonPosition.z);
-						buttonMeshes.pressed = false
-						}}
-						
-
+							buttonMeshes.pressed = false
+							buttonMeshes.controller = null;
+						}
 					}
 				}
 			}
 		}
 	}
-
 }
+
+
 
 function render() {
 	renderer.render(scene, camera);
@@ -201,22 +206,65 @@ function gameLoop() {
 }
 renderer.setAnimationLoop(gameLoop); //used instead of requestAnimationFrame for WebXR compatibility
 let loadedSkybox: string | null = null;
+let skyboxLoading: boolean = false;
 function loadSkybox(skyboxName: string) {
 	let loader = new THREE.CubeTextureLoader();
 	switch (skyboxName) {
 		case "test":
+		case "side":
+		case "akryl":
 		case "test2":
-			loader.setPath("public/skyboxes/" + skyboxName + "/");
+		case "akryloriginal":
+		case "photobash":
+		case "simplebox":
+			loader.setPath("skyboxes/" + skyboxName + "/");
 			loadedSkybox = skyboxName;
 			break;
+
 		default:
 			throw new Error("Skybox not found");
 	}
+	skyboxLoading = true;
 	loader.load(
 		["px.png", "nx.png", "py.png", "ny.png", "pz.png", "nz.png"],
 		function (texture) {
 			scene.background = texture;
 			console.log("Skybox loaded: " + skyboxName);
+			skyboxLoading = false;
 		},
 	);
 }
+
+function nextSkybox() {
+	if (loadedSkybox === null) {
+		return;
+	}
+
+	let audio = document.getElementById("background-audio") as HTMLAudioElement;
+	//if not playing, play audio
+	if (audio.paused) {
+		audio.play();
+	}
+
+	switch (loadedSkybox) {
+		
+			
+		case "simplebox":
+			loadSkybox("akryl");
+			break;
+		case "akryl":
+			loadSkybox("photobash");
+			break;
+		case "photobash":
+			loadSkybox("side");
+			break;
+		case "side":
+			loadSkybox("simplebox");
+			break;
+		default:
+			loadSkybox("side");
+			break;
+		
+	}
+}
+// simplebox -> akryl -> photobash -> side

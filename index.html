@@ -7,5 +7,12 @@
 	</head>
 	<body>
 		<script type="module" src="/src/main.ts"></script>
+		<button id="play-audio" type="button">Play audio</button>
+		<audio id="background-audio" src="/audio.mp3" loop hidden></audio>
+		<script>
+			document.getElementById("play-audio").addEventListener("click", () => {
+				document.getElementById("background-audio").play();
+			});
+		</script>
 	</body>
 </html>
