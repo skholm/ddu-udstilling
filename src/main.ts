@@ -157,7 +157,7 @@ function update() {
 				controller.getWorldPosition(controllerPosition);
 
 				//check if controller is touching any buttons
-				for (const [uuid, buttonMeshes] of buttonList) {
+				for (const [, buttonMeshes] of buttonList) {
 
 					const buttonPosition = new THREE.Vector3();
 
